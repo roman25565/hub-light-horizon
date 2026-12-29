@@ -1,0 +1,10 @@
+[package]
+name = "hub_light"
+version = "1.0.0"
+edition = "2024"
+publish = false
+license = "MIT"
+description = "Turns on Horizon's Dynamic lights once"
+
+[dependencies]
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }

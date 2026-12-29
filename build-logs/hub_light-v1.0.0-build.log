@@ -1,0 +1,63 @@
+Hub Light 1.0.0: build proof, made in a Linux container on 2026-12-29.
+Horizon a397caeaceaf33013856fcc42e439022effa5edb, horizon-mixins 4b21053b491513f3991272cca1898e39889de06c, rustc 1.100.1 (20ddd0171 2026-11-25).
+
+Not done: a build by horizon-launcher (it needs a signed-in Minecraft account) and a run in the game.
+
+== cargo horizon-mod check hub_light-1.0.0.hmod
+hub_light 1.0.0 (native-mod, format native-1/a397caeaceaf33013856fcc42e439022effa5edb/4b21053b491513f3991272cca1898e39889de06c, for 26.4.1)
+  6651 bytes, SHA-256 03eb014ff7a779a51094e72981faa8e4fafe6d59c0a67d4ccc1b7df84fd91920, unsigned
+  native source: unsandboxed; not executed by the registry check. Compile and test against the exact pinned Horizon and Mixins revisions before review.
+Nightly compatibility: exact-build-only ([[native.mixin]]). Pinned to Nightly build a397caeaceaf33013856fcc42e439022effa5edb. Rebuild for each Nightly.
+
+== cargo test (mod crate against the a397cae SDK)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.07s
+test tests::nothing_is_switched_before_the_look_or_after_the_end ... ok
+test tests::only_a_missing_marker_asks_for_the_light ... ok
+test tests::the_light_is_asked_for_once ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== horizon-mixins apply, on the game's dynamic_lights.rs in a minimal workspace
+{
+  "bridges": 0,
+  "crates": 0,
+  "data": 0,
+  "injections": 1,
+  "modules": 0,
+  "post_build": 0,
+  "seconds": 0.06774165,
+  "stage_changed": true,
+  "states": 0,
+  "status": "ok",
+  "transformation_seconds": 0.067715792
+}
+
+== the patched function
+    pub(super) fn gather_dynamic_lights(&mut self, camera: DVec3, alpha: f64) {
+        {
+            fn enable_once(game: &mut Game<'_>) {
+                if hub_light::take_request() && !game.settings.extras.dynamic_lights {
+                    game.settings.extras.dynamic_lights = true;
+                    game.settings.save(&Game::options_path());
+                }
+            }
+            enable_once(&mut *self)
+        };
+        if !self.settings.extras.dynamic_lights {
+            self.dynamic_lights.clear();
+            return;
+        }
+        let _span = horizon_client::spans::guard("pr_light_gather");
+        let mut out = std::mem::take(&mut self.dynamic_lights);
+        dynamic_light::select_iter(
+            self.dynamic_light_sources(alpha).map(|(s, _)| s),
+            camera,
+            &mut out,
+        );
+        self.dynamic_lights = out;
+    }
+
+== cargo check --lib --bins of horizon-client a397cae with that patched file and this mod's crate
+    Checking hub_light v1.0.0
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 28s
+exit 0

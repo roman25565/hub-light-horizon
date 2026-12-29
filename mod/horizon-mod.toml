@@ -1,0 +1,22 @@
+id = "hub_light"
+name = "Hub Light"
+version = "1.0.0"
+description = "Turns on Horizon's own Dynamic lights once, the first time you enter a world with this mod: torches in players' hands light up what is around them. Turn it off in Video Settings and it stays off. Client side only, the server needs nothing."
+authors = ["roman25565"]
+license = "MIT"
+api = "0.2"
+side = "client"
+capabilities = ["registries"]
+
+[native]
+game = "26.4.1"
+horizon = "a397caeaceaf33013856fcc42e439022effa5edb"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"
+
+# The switch is a setting of the game that the mod API does not offer.
+[[native.mixin]]
+id = "enable_once"
+target = "horizon_client::game::dynamic_lights::Game<'_>::gather_dynamic_lights"
+kind = "HEAD"
+helper = "src/mixins/enable_once.rs"
+bindings = [{ name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]
